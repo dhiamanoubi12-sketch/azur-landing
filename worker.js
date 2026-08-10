@@ -26,7 +26,7 @@ export default {
       body: JSON.stringify({
         model: body.model || 'openai/gpt-oss-120b',
         messages: body.messages,
-        max_tokens: body.max_tokens || 500
+        max_tokens: body.max_tokens || 1500
       })
     });
 

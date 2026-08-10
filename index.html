@@ -1091,7 +1091,7 @@
         // ===== CLOUDFLARE WORKER PROXY =====
         // Deploy worker.js (in this repo) on Cloudflare Workers, add the GROQ_API_KEY secret,
         // then paste your workers.dev URL here, e.g. "https://azur-chat.your-subdomain.workers.dev/"
-        const PROXY_URL = "https://PASTE_YOUR_WORKER_URL_HERE";
+        const PROXY_URL = "https://tiny-feather-6a86azurechat.dhiamanoubi12.workers.dev/";
         const MODEL = "openai/gpt-oss-120b";
         const FALLBACK_MODEL = "llama-3.3-70b-versatile";
         const SYSTEM = `أنت مساعد الدردشة لمتجر azur في تونس، متخصص في منتج "mag phone holder" (حامل تليفون مغناطيسي للسيارة بالشفط الهوائي).
@@ -1212,7 +1212,7 @@
           return fetch(PROXY_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ model: model, messages: messages, max_tokens: 500 })
+            body: JSON.stringify({ model: model, messages: messages, max_tokens: 1500 })
           }).then(function (r) {
             if (!r.ok) throw new Error('HTTP ' + r.status);
             return r.json();
