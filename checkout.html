@@ -1,0 +1,1042 @@
+﻿<!DOCTYPE html>
+<!--
+  ================= AZUR CHECKOUT — GOOGLE SHEETS SETUP =================
+  1) Open Google Sheets  ->  new empty spreadsheet (or your orders sheet).
+     Add this header row in row 1:
+     Timestamp | Order ID | Name | Address | Phone | Qty | Total | Status
+  2) Extensions  ->  Apps Script  ->  delete sample code, paste this:
+
+       function doPost(e) {
+         var d = JSON.parse(e.postData.contents);
+         var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+
+         // Cancel an existing order (search by Order ID, col 2)
+         if (d.action === 'cancel') {
+           var data = sheet.getDataRange().getValues();
+           for (var i = 1; i < data.length; i++) {
+             if (String(data[i][1]) === String(d.orderId)) {
+               sheet.getRange(i + 1, 8).setValue('CANCELED');
+               return json({ ok: true, status: 'CANCELED' });
+             }
+           }
+           return json({ ok: false, error: 'not_found' });
+         }
+
+         // New order -> Status column (col 8) = "NOT CANCELED"
+         sheet.appendRow([
+           new Date(), d.orderId, d.name, d.address, d.phone,
+           d.qty, d.total + ' دت', 'NOT CANCELED'
+         ]);
+         return json({ ok: true, orderId: d.orderId });
+       }
+
+       function json(o) {
+         return ContentService.createTextOutput(JSON.stringify(o))
+           .setMimeType(ContentService.MimeType.JSON);
+       }
+
+  3) Save (Ctrl+S). Top-right  Deploy  ->  New deployment  ->
+     Web app  ->  "Execute as: Me"  ->  "Who has access: Anyone".
+  4) Click Deploy, copy the URL (ends with /exec).
+  5) Paste that URL below in place of: PASTE_YOUR_DEPLOYMENT_URL_HERE
+  6) Re-test an order — a new row appears with name / address / phone /
+     qty / total, and Status = "NOT CANCELED".
+  7) When the customer taps "Cancel order" on the success screen, the
+     script flips that row's Status to "CANCELED".
+  ========================================================================
+-->
+<html lang="ar" dir="rtl" style="color-scheme:dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#060B14">
+<meta name="description" content="إتمام الطلب — mag phone holder">
+<title>azur — إتمام الطلب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#060B14;
+    --surface:rgba(13,22,40,.62);
+    --surface-solid:#0D1628;
+    --line:rgba(148,184,255,.16);
+    --azure:#2E8BFF;
+    --azure-bright:#00CFFF;
+    --cyan-glow:rgba(0,207,255,.45);
+    --azure-dim:rgba(46,139,255,.14);
+    --text:#E8F0FF;
+    --muted:#93A7C7;
+    --ok:#22C55E;
+    --err:#FF6B6B;
+    --radius:16px;
+    --radius-pill:999px;
+    --shadow:0 14px 44px rgba(0,0,0,.5);
+    --shadow-sm:0 6px 18px rgba(0,0,0,.35);
+  }
+
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+
+  html,body{background:var(--bg);scroll-behavior:smooth;}
+
+  body{
+    font-family:'Tajawal','Inter',system-ui,sans-serif;
+    color:var(--text);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(55% 38% at 50% -2%, rgba(46,139,255,.16), transparent 60%),
+      radial-gradient(45% 32% at 88% 26%, rgba(0,207,255,.08), transparent 60%),
+      radial-gradient(40% 30% at 8% 62%, rgba(46,139,255,.06), transparent 60%);
+    background-attachment:fixed;
+  }
+
+  .sr-only{
+    position:absolute;width:1px;height:1px;
+    padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap;border:0;
+  }
+
+  .page{
+    position:relative;
+    max-width:420px;
+    margin:0 auto;
+    min-height:100vh;
+    background:rgba(6,11,20,.55);
+    backdrop-filter:blur(2px);
+    border-left:1px solid var(--line);
+    border-right:1px solid var(--line);
+    padding-bottom:48px;
+    overflow:hidden;
+  }
+
+  .orb{
+    position:absolute;
+    z-index:0;
+    pointer-events:none;
+    border-radius:50%;
+    filter:blur(60px);
+    opacity:.5;
+    animation:drift 16s ease-in-out infinite;
+  }
+  .orb.o1{width:220px;height:220px;top:-70px;right:-80px;background:rgba(46,139,255,.5);}
+  .orb.o2{width:180px;height:180px;bottom:-60px;left:-70px;background:rgba(0,207,255,.35);animation-delay:6s;}
+  @keyframes drift{
+    0%,100%{transform:translateY(0) scale(1);}
+    50%{transform:translateY(-26px) scale(1.08);}
+  }
+
+  /* ---------- 1. Announcement bar ---------- */
+  .announcement{
+    position:relative;
+    background:var(--surface-solid);
+    border-bottom:1px solid var(--line);
+    color:var(--muted);
+    text-align:center;
+    font-family:'Cairo',sans-serif;
+    font-size:12px;
+    font-weight:700;
+    padding:11px 16px;
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  .announcement::before{
+    content:'';
+    position:absolute;
+    left:0;top:0;right:0;
+    height:1px;
+    background:linear-gradient(90deg,transparent,var(--azure-bright),transparent);
+  }
+  .announcement .marquee{
+    display:inline-block;
+    color:var(--text);
+    animation:scroll 18s linear infinite;
+  }
+  .announcement .sep{color:var(--azure-bright);}
+  @keyframes scroll{
+    from{transform:translateX(100%);}
+    to{transform:translateX(-100%);}
+  }
+
+  /* ---------- 2. Header ---------- */
+  .header{
+    position:relative;
+    z-index:2;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 20px;
+    background:rgba(11,19,34,.6);
+    border-bottom:1px solid var(--line);
+    backdrop-filter:blur(10px);
+  }
+  .header .icon-btn{
+    width:40px;height:40px;
+    display:grid;place-items:center;
+    border-radius:12px;
+    background:transparent;
+    border:1px solid transparent;
+    cursor:pointer;
+    color:var(--text);
+    touch-action:manipulation;
+    text-decoration:none;
+    transition:background .25s ease, border-color .25s ease, transform .15s ease;
+  }
+  .header .icon-btn:focus-visible{
+    outline:2px solid var(--azure-bright);
+    outline-offset:2px;
+  }
+  .header .icon-btn:hover{border-color:var(--line);background:var(--azure-dim);}
+  .header .icon-btn:active{transform:scale(.92);}
+  .header .logo{
+    position:absolute;
+    left:50%;top:50%;
+    transform:translate(-50%,-50%);
+    font-family:'Cairo','Space Grotesk',sans-serif;
+    font-size:26px;
+    font-weight:800;
+    letter-spacing:.02em;
+    color:#fff;
+    line-height:1;
+    direction:ltr;
+    text-shadow:0 0 18px var(--cyan-glow);
+  }
+  .header .logo::after{
+    content:'';
+    display:block;
+    height:3px;
+    width:100%;
+    margin-top:3px;
+    border-radius:99px;
+    background:linear-gradient(90deg,var(--azure),var(--azure-bright));
+    box-shadow:0 0 10px var(--cyan-glow);
+  }
+
+  /* ---------- 3. Checkout ---------- */
+  main{position:relative;z-index:1;}
+  .checkout-title{
+    padding:22px 20px 4px;
+    font-family:'Cairo',sans-serif;
+    font-size:24px;
+    font-weight:800;
+    color:#fff;
+    text-wrap:balance;
+  }
+  .checkout-title small{
+    display:block;
+    font-family:'Tajawal',sans-serif;
+    font-size:13.5px;
+    font-weight:400;
+    color:var(--muted);
+    margin-top:6px;
+  }
+
+  /* order summary */
+  .card{
+    background:var(--surface);
+    backdrop-filter:blur(10px);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow-sm);
+  }
+  .summary{margin:14px 20px 0;}
+  .summary .row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:12px 16px;
+    border-bottom:1px dashed var(--line);
+  }
+  .summary .row:last-of-type{border-bottom:none;}
+  .summary .product-line{display:flex;align-items:center;gap:12px;}
+  .summary .mini-thumb{
+    width:46px;height:46px;
+    border-radius:10px;
+    flex-shrink:0;
+    display:grid;place-items:center;
+    border:1px solid var(--line);
+    background:linear-gradient(140deg,#1B2A5E,#082052);
+    overflow:hidden;
+  }
+  .summary .pname{font-size:14px;font-weight:700;color:#fff;}
+  .summary .pqty{font-size:12px;color:var(--muted);}
+  .summary .row .label{font-size:13px;color:var(--muted);font-weight:500;}
+  .summary .row .val{
+    font-family:'Cairo',sans-serif;
+    font-size:14px;
+    font-weight:800;
+    color:var(--text);
+    font-variant-numeric:tabular-nums;
+    direction:ltr;
+  }
+  .summary .row .val.free{color:var(--ok);}
+  .summary .row.total{
+    border-top:1px solid var(--line);
+    background:rgba(20,40,76,.4);
+  }
+  .summary .row.total .val{
+    color:var(--azure-bright);
+    font-size:18px;
+    text-shadow:0 0 12px var(--cyan-glow);
+  }
+
+  /* form */
+  .form-card{margin:14px 20px 0;padding:16px;}
+  .field{margin-bottom:14px;}
+  .field:last-of-type{margin-bottom:4px;}
+  .field label{
+    display:block;
+    font-size:13px;
+    font-weight:700;
+    color:var(--text);
+    margin-bottom:7px;
+  }
+  .field .req{color:var(--azure-bright);}
+  .field input{
+    width:100%;
+    background:rgba(6,11,20,.6);
+    border:1.5px solid var(--line);
+    border-radius:12px;
+    padding:13px 14px;
+    color:var(--text);
+    font-family:'Tajawal',sans-serif;
+    font-size:15px;
+    transition:border-color .25s ease, box-shadow .25s ease;
+  }
+  .field input::placeholder{color:rgba(147,167,199,.7);}
+  .field input:focus{
+    outline:none;
+    border-color:var(--azure-bright);
+    box-shadow:0 0 0 3px rgba(0,207,255,.15);
+  }
+  .field input[type="number"]{
+    font-family:'Cairo',sans-serif;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+  }
+  .field .hint{font-size:11.5px;color:var(--muted);margin-top:5px;}
+
+  /* confirm button */
+  .btn-confirm{
+    position:relative;
+    width:100%;
+    overflow:hidden;
+    margin-top:18px;
+    background:linear-gradient(135deg,var(--azure) 0%,var(--azure-bright) 100%);
+    color:#04122E;
+    border:none;
+    border-radius:14px;
+    padding:17px;
+    font-family:'Cairo',sans-serif;
+    font-size:16.5px;
+    font-weight:800;
+    cursor:pointer;
+    touch-action:manipulation;
+    box-shadow:0 10px 28px rgba(46,139,255,.4), 0 0 20px rgba(0,207,255,.25);
+    transition:transform .15s ease, box-shadow .25s ease, filter .25s ease, opacity .25s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+  }
+  .btn-confirm::after{
+    content:'';
+    position:absolute;
+    top:0;bottom:0;
+    width:40%;
+    left:-50%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+    transform:skewX(-20deg);
+    animation:sheen 3.2s ease-in-out infinite;
+  }
+  @keyframes sheen{
+    0%,55%{transform:translateX(0) skewX(-20deg);}
+    100%{transform:translateX(450%) skewX(-20deg);}
+  }
+  .btn-confirm:focus-visible{outline:2px solid #fff;outline-offset:3px;}
+  .btn-confirm:hover{filter:brightness(1.08);}
+  .btn-confirm:active{transform:scale(.98);}
+  .btn-confirm:disabled{opacity:.6;cursor:wait;}
+  .btn-confirm svg{display:block;flex-shrink:0;}
+
+  /* messages */
+  .msg{
+    margin:14px 20px 0;
+    border-radius:12px;
+    padding:13px 16px;
+    font-size:14px;
+    font-weight:600;
+    display:none;
+    align-items:center;
+    gap:10px;
+  }
+  .msg.show{display:flex;}
+  .msg.ok{
+    background:rgba(34,197,94,.12);
+    border:1px solid rgba(34,197,94,.5);
+    color:#7DF0A6;
+  }
+  .msg.err{
+    background:rgba(255,107,107,.1);
+    border:1px solid rgba(255,107,107,.5);
+    color:#FFB3B3;
+  }
+
+  /* success panel */
+  .success{
+    margin:16px 20px 0;
+    text-align:center;
+    padding:30px 20px;
+  }
+  .success .tick{
+    width:64px;height:64px;
+    margin:0 auto 14px;
+    border-radius:50%;
+    background:linear-gradient(140deg,#16A34A,#22C55E);
+    color:#04122E;
+    display:grid;place-items:center;
+    box-shadow:0 8px 26px rgba(34,197,94,.4);
+  }
+  .success h2{
+    font-family:'Cairo',sans-serif;
+    font-size:21px;
+    font-weight:800;
+    color:#fff;
+  }
+  .success p{
+    margin-top:8px;
+    font-size:14px;
+    color:var(--muted);
+  }
+  .btn-cancel{
+    margin-top:18px;
+    width:100%;
+    background:transparent;
+    border:1.5px solid rgba(255,107,107,.6);
+    color:#FFB3B3;
+    border-radius:14px;
+    padding:13px;
+    font-family:'Cairo',sans-serif;
+    font-size:15px;
+    font-weight:800;
+    cursor:pointer;
+    touch-action:manipulation;
+    transition:background .25s ease, color .25s ease, opacity .25s ease;
+  }
+  .btn-cancel:hover{background:rgba(255,107,107,.12);}
+  .btn-cancel:focus-visible{outline:2px solid #FF6B6B;outline-offset:2px;}
+  .btn-cancel:disabled{opacity:.6;cursor:wait;}
+  .btn-cancel.cancelled{
+    border-color:var(--line);
+    color:var(--muted);
+    cursor:default;
+  }
+
+  /* trust + fine print */
+  .trust{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:18px 20px 0;
+    color:var(--muted);
+    font-size:13px;
+    font-weight:500;
+  }
+  .trust svg{color:var(--azure-bright);flex-shrink:0;filter:drop-shadow(0 0 5px var(--cyan-glow));}
+  .fine-print{
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    padding:10px 20px 0;
+    font-family:'Cairo',sans-serif;
+    font-weight:600;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    .announcement .marquee,
+    .orb,
+    .btn-confirm::after{animation:none;}
+    .chat-fab .fab-dot,
+    .chat-typing span{animation:none;}
+    .chat-panel{transition:none;}
+    .orb{opacity:.3;}
+  }
+
+  /* ---------- 10. AI chat ---------- */
+  .chat-fab{
+    position:fixed;
+    bottom:20px;right:20px;
+    z-index:120;
+    width:58px;height:58px;
+    border-radius:50%;
+    border:none;
+    cursor:pointer;
+    background:linear-gradient(135deg,var(--azure),var(--azure-bright));
+    color:#04122E;
+    display:grid;place-items:center;
+    box-shadow:0 10px 28px rgba(46,139,255,.45),0 0 22px var(--cyan-glow);
+    touch-action:manipulation;
+    transition:transform .2s ease, filter .25s ease;
+  }
+  .chat-fab:hover{filter:brightness(1.08);}
+  .chat-fab:active{transform:scale(.92);}
+  .chat-fab:focus-visible{outline:2px solid #fff;outline-offset:3px;}
+  .chat-fab svg{display:block;}
+  .chat-fab.open svg{transform:rotate(90deg);}
+  .chat-fab .fab-dot{
+    position:absolute;top:4px;right:4px;
+    width:12px;height:12px;border-radius:50%;
+    background:var(--ok);
+    border:2px solid #0A1222;
+    box-shadow:0 0 10px rgba(34,197,94,.8);
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  .chat-panel{
+    position:fixed;
+    bottom:0;left:50%;
+    transform:translate(-50%,105%);
+    width:min(420px,100vw);
+    max-height:72vh;
+    z-index:119;
+    display:flex;flex-direction:column;
+    background:rgba(10,17,32,.92);
+    backdrop-filter:blur(14px);
+    border:1px solid var(--line);
+    border-bottom:none;
+    border-radius:18px 18px 0 0;
+    box-shadow:0 -10px 40px rgba(0,0,0,.55);
+    transition:transform .32s ease;
+    overflow:hidden;
+  }
+  .chat-panel.open{transform:translate(-50%,0);}
+  .chat-head{
+    display:flex;align-items:center;gap:10px;
+    padding:13px 14px;
+    background:var(--surface-solid);
+    border-bottom:1px solid var(--line);
+  }
+  .chat-avatar{
+    width:38px;height:38px;flex-shrink:0;border-radius:12px;
+    background:linear-gradient(135deg,var(--azure),var(--azure-bright));
+    color:#04122E;display:grid;place-items:center;
+    box-shadow:0 0 14px var(--cyan-glow);
+  }
+  .chat-title{flex:1;min-width:0;}
+  .chat-title strong{display:block;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;color:#fff;}
+  .chat-title .chat-status{font-size:11px;color:var(--ok);display:flex;align-items:center;gap:4px;}
+  .chat-status .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);}
+  .chat-close{
+    width:34px;height:34px;flex-shrink:0;border-radius:10px;
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    display:grid;place-items:center;cursor:pointer;touch-action:manipulation;
+    transition:background .2s ease,color .2s ease;
+  }
+  .chat-close:hover{background:var(--azure-dim);color:#fff;}
+  .chat-close:focus-visible{outline:2px solid var(--azure-bright);outline-offset:2px;}
+  .chat-body{
+    flex:1;overflow-y:auto;overscroll-behavior:contain;
+    padding:16px 14px;display:flex;flex-direction:column;gap:10px;
+    min-height:200px;max-height:46vh;
+  }
+  .chat-msg{
+    max-width:82%;
+    padding:10px 13px;
+    border-radius:14px;
+    font-size:14px;
+    line-height:1.55;
+    word-break:break-word;
+  }
+  .chat-msg.user{
+    align-self:flex-end;
+    background:linear-gradient(135deg,var(--azure),var(--azure-bright));
+    color:#04122E;
+    font-weight:600;
+    border-bottom-right-radius:4px;
+  }
+  .chat-msg.bot{
+    align-self:flex-start;
+    background:rgba(15,26,48,.85);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-bottom-left-radius:4px;
+  }
+  .chat-msg.bot b{color:var(--azure-bright);}
+  .chat-msg a{color:var(--azure-bright);}
+  .chat-typing{
+    align-self:flex-start;display:flex;gap:5px;
+    background:rgba(15,26,48,.85);border:1px solid var(--line);
+    padding:12px 14px;border-radius:14px;border-bottom-left-radius:4px;
+  }
+  .chat-typing span{width:7px;height:7px;border-radius:50%;background:var(--azure-bright);animation:typing 1.2s ease-in-out infinite;}
+  .chat-typing span:nth-child(2){animation-delay:.15s;}
+  .chat-typing span:nth-child(3){animation-delay:.3s;}
+  @keyframes typing{
+    0%,100%{opacity:.3;transform:translateY(0);}
+    50%{opacity:1;transform:translateY(-4px);}
+  }
+  .chat-chips{
+    display:flex;gap:8px;overflow-x:auto;padding:10px 14px;
+    scrollbar-width:none;border-top:1px solid rgba(148,184,255,.08);
+  }
+  .chat-chips::-webkit-scrollbar{display:none;}
+  .chat-chip{
+    flex-shrink:0;
+    background:var(--azure-dim);
+    border:1px solid rgba(0,207,255,.4);
+    color:#9ADBFF;
+    font-family:'Tajawal',sans-serif;
+    font-size:12px;font-weight:600;
+    padding:8px 12px;border-radius:999px;
+    cursor:pointer;touch-action:manipulation;
+    transition:background .2s ease,color .2s ease;
+  }
+  .chat-chip:hover{background:rgba(0,207,255,.2);color:#fff;}
+  .chat-chip:focus-visible{outline:2px solid var(--azure-bright);outline-offset:2px;}
+  .chat-input-wrap{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);
+    background:var(--surface-solid);
+  }
+  .chat-input-wrap input{
+    flex:1;min-width:0;
+    background:rgba(6,11,20,.6);
+    border:1.5px solid var(--line);
+    border-radius:12px;
+    padding:12px 14px;
+    color:var(--text);
+    font-family:'Tajawal',sans-serif;
+    font-size:14px;
+  }
+  .chat-input-wrap input::placeholder{color:rgba(147,167,199,.7);}
+  .chat-input-wrap input:focus{outline:none;border-color:var(--azure-bright);box-shadow:0 0 0 3px rgba(0,207,255,.15);}
+  .chat-send{
+    width:44px;height:44px;flex-shrink:0;border-radius:12px;border:none;
+    background:linear-gradient(135deg,var(--azure),var(--azure-bright));
+    color:#04122E;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;
+    transition:transform .15s ease,filter .2s ease;
+  }
+  .chat-send:hover{filter:brightness(1.08);}
+  .chat-send:active{transform:scale(.92);}
+  .chat-send:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+  .chat-send:disabled{opacity:.5;cursor:wait;}
+</style>
+</head>
+<body>
+  <div class="page">
+    <span class="orb o1" aria-hidden="true"></span>
+    <span class="orb o2" aria-hidden="true"></span>
+
+    <!-- 1. Announcement bar -->
+    <div class="announcement">
+      <span class="sr-only">شحن مجاني، عرض لفترة محدودة</span>
+      <span class="marquee" aria-hidden="true">شحن مجاني <span class="sep">·</span> عرض لفترة محدودة <span class="sep">·</span> شحن مجاني <span class="sep">·</span> عرض لفترة محدودة</span>
+    </div>
+
+    <!-- 2. Header -->
+    <header class="header">
+      <a class="icon-btn" href="index.html" aria-label="رجوع">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      </a>
+      <span class="logo" aria-label="azur">azur</span>
+      <span style="width:40px;" aria-hidden="true"></span>
+    </header>
+
+    <main>
+      <!-- 3. Checkout -->
+      <h1 class="checkout-title">إتمام الطلب<small>عبّي معلوماتك باش نأكدّو الطلب ونوصّلو لفمّتك.</small></h1>
+
+      <!-- order summary -->
+      <section class="card summary" aria-label="ملخص الطلب">
+        <div class="row">
+          <div class="product-line">
+            <span class="mini-thumb" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M6 7h12"/><circle cx="12" cy="16.5" r="1.4" fill="#00CFFF" stroke="none"/></svg>
+            </span>
+            <span>
+              <span class="pname">mag phone holder</span><br>
+              <span class="pqty">الكمية: <span id="sumQty" dir="ltr">1</span></span>
+            </span>
+          </div>
+          <span class="val" id="sumUnit">18 دت</span>
+        </div>
+        <div class="row">
+          <span class="label">السعر للوحدة</span>
+          <span class="val">18 دت</span>
+        </div>
+        <div class="row">
+          <span class="label">الشحن</span>
+          <span class="val free" id="sumShip">مجاني</span>
+        </div>
+        <div class="row total">
+          <span class="label">المجموع</span>
+          <span class="val" id="sumTotal">18 دت</span>
+        </div>
+      </section>
+
+      <!-- form -->
+      <form class="card form-card" id="orderForm" novalidate>
+        <div class="field">
+          <label for="name">الاسم الكامل <span class="req">*</span></label>
+          <input type="text" id="name" name="name" autocomplete="name" placeholder="مثال: أحمد بن علي" required>
+        </div>
+        <div class="field">
+          <label for="phone">رقم الهاتف <span class="req">*</span></label>
+          <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" spellcheck="false" placeholder="مثال: 20 123 456" pattern="[0-9+()\s.-]{8,20}" required>
+        </div>
+        <div class="field">
+          <label for="address">العنوان الكامل <span class="req">*</span></label>
+          <input type="text" id="address" name="address" autocomplete="street-address" placeholder="الولاية، المدينة، نهج، رقم الدار" required>
+        </div>
+        <div class="field">
+          <label for="qty">الكمية <span class="req">*</span></label>
+          <input type="number" id="qty" name="qty" min="1" max="99" inputmode="numeric" value="1" required>
+          <p class="hint">عرض 2 قطعات = شحن مجاني</p>
+        </div>
+
+        <button class="btn-confirm" type="submit" id="submitBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+          <span>تأكيد الطلب</span>
+        </button>
+      </form>
+
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+    </main>
+
+    <div class="trust">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>
+      الدفع عند الاستلام · ضمان 30 يوم
+    </div>
+    <p class="fine-print">شحن سريع 24 ساعة · توصيل لجميع الولايات</p>
+  </div>
+
+<script>
+  // ============ GOOGLE SHEETS ENDPOINT ============
+  // Paste your Apps Script deployment URL here (see the comment at the top of this file).
+  const SHEET_ENDPOINT = "https://script.google.com/macros/s/AKfycbzJsbazLRmODYSyJrXixPodKfgP6WMraqOOHcqfcsyrZDxnyPnCD0Igz7XR6nOMtqr0/exec";
+  // ================================================
+
+  const UNIT_PRICE = 18;
+  const fmt = (n) => n.toLocaleString('en-US') + ' دت';
+
+  const params = new URLSearchParams(window.location.search);
+  const qtyInput = document.getElementById('qty');
+  const sumQty = document.getElementById('sumQty');
+  const sumUnit = document.getElementById('sumUnit');
+  const sumShip = document.getElementById('sumShip');
+  const sumTotal = document.getElementById('sumTotal');
+  const form = document.getElementById('orderForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const msg = document.getElementById('msg');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let qty = Math.min(Math.max(parseInt(params.get('qty'), 10) || 1, 1), 99);
+  qtyInput.value = qty;
+
+  function refreshTotals() {
+    qty = Math.min(Math.max(parseInt(qtyInput.value, 10) || 1, 1), 99);
+    qtyInput.value = qty;
+    sumQty.textContent = qty;
+    sumUnit.textContent = fmt(qty * UNIT_PRICE);
+    sumShip.textContent = qty >= 2 ? 'مجاني' : '—';
+    sumTotal.textContent = fmt(qty * UNIT_PRICE);
+  }
+  qtyInput.addEventListener('input', refreshTotals);
+  refreshTotals();
+
+  function showMsg(text, type) {
+    msg.textContent = text;
+    msg.className = 'msg show ' + type;
+  }
+  function clearMsg() { msg.className = 'msg'; msg.textContent = ''; }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearMsg();
+
+    if (SHEET_ENDPOINT.includes('PASTE_YOUR')) {
+      showMsg('رابط الجدول لسه ما زادوش. زيد رابط الـApps Script في الملف azur-checkout.html (شوف التعليمات فوق الصفحة).', 'err');
+      return;
+    }
+
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    const orderId = 'AZR-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(Math.random() * 90 + 10);
+
+    const payload = {
+      action: 'order',
+      orderId: orderId,
+      name: document.getElementById('name').value.trim(),
+      phone: document.getElementById('phone').value.trim(),
+      address: document.getElementById('address').value.trim(),
+      qty: qty,
+      total: qty * UNIT_PRICE
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.querySelector('span').textContent = 'جاري الإرسال…';
+
+    fetch(SHEET_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    })
+      .catch(() => {})
+      .finally(() => {
+        form.style.display = 'none';
+        msg.classList.remove('show', 'ok', 'err');
+        const success = document.createElement('section');
+        success.className = 'card success';
+        success.setAttribute('role', 'status');
+        success.setAttribute('aria-live', 'polite');
+        success.innerHTML =
+          '<div class="tick" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>' +
+          '<h2>تم استلام طلبك!</h2>' +
+          '<p>رقم الطلب: <span dir="ltr">' + orderId + '</span><br>' +
+          'الكمية: <span dir="ltr">' + qty + '</span> · المجموع: <span dir="ltr">' + fmt(qty * UNIT_PRICE) + '</span></p>' +
+          '<p style="margin-top:6px;color:#7DF0A6;">الدفع عند الاستلام</p>' +
+          '<button type="button" class="btn-cancel" id="cancelBtn">إلغاء الطلب</button>';
+        form.insertAdjacentElement('afterend', success);
+
+        document.getElementById('cancelBtn').addEventListener('click', () => {
+          if (!window.confirm('متأكد تريد تلغي هذا الطلب؟')) return;
+          const btn = document.getElementById('cancelBtn');
+          btn.disabled = true;
+          btn.textContent = 'جاري الإلغاء…';
+          fetch(SHEET_ENDPOINT, {
+            method: 'POST',
+            mode: 'no-cors',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'cancel', orderId: orderId })
+          })
+            .catch(() => {})
+            .finally(() => {
+              success.querySelector('.tick').style.background = 'linear-gradient(140deg,#D64545,#FF6B6B)';
+              success.querySelector('h2').textContent = 'تم إلغاء الطلب';
+              success.querySelector('.tick svg').outerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>';
+              btn.textContent = 'تم الإلغاء';
+              btn.classList.add('cancelled');
+            });
+        });
+
+        success.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      });
+  });
+</script>
+
+    <!-- 10. AI chat -->
+    <button class="chat-fab" id="chatFab" aria-label="افتح الدردشة" aria-expanded="false">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.2 0-2.4-.2-3.4-.7L3 21l1.8-4.6A8.5 8.5 0 1 1 21 11.5z"/></svg>
+      <span class="fab-dot" aria-hidden="true"></span>
+    </button>
+    <div class="chat-panel" id="chatPanel" aria-hidden="true">
+      <div class="chat-head">
+        <span class="chat-avatar" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.6 0 6 2.6 6 5.6 0 3.1-2.4 5.4-6 5.4-.7 0-1.3-.1-1.9-.2l-2.4 1.4.4-2.2C6.4 12 5 10.6 5 8.6 5 5.6 8.4 3 12 3z"/></svg>
+        </span>
+        <div class="chat-title">
+          <strong>azur — المساعدة</strong>
+          <span class="chat-status"><span class="dot" aria-hidden="true"></span>رد فوري · AI</span>
+        </div>
+        <button class="chat-close" id="chatClose" aria-label="إغلاق الدردشة">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="chat-body" id="chatBody" role="log" aria-live="polite"></div>
+      <div class="chat-chips" id="chatChips" aria-label="أسئلة سريعة"></div>
+      <div class="chat-input-wrap">
+        <input type="text" id="chatInput" placeholder="اكتب سؤالك بالدارجة…" autocomplete="off" spellcheck="false" aria-label="رسالتك">
+        <button class="chat-send" id="chatSend" aria-label="إرسال">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+        </button>
+      </div>
+    </div>
+            <script>
+      (function () {
+        // ===== CLOUDFLARE WORKER PROXY =====
+        // Deploy worker.js (in this repo) on Cloudflare Workers, add the GROQ_API_KEY secret,
+        // then paste your workers.dev URL here, e.g. "https://azur-chat.your-subdomain.workers.dev/"
+        const PROXY_URL = "https://PASTE_YOUR_WORKER_URL_HERE";
+        const MODEL = "openai/gpt-oss-120b";
+        const FALLBACK_MODEL = "llama-3.3-70b-versatile";
+        const SYSTEM = `أنت مساعد الدردشة لمتجر azur في تونس، متخصص في منتج "mag phone holder" (حامل تليفون مغناطيسي للسيارة بالشفط الهوائي).
+أجب دائماً بالدارجة التونسية، بأسلوب ودود وقصير ومفيد. إليك إجابات مرجعية عن الأسئلة الشائعة:
+
+س: كيفاش يخدم الـ Support هذا بالشفط؟
+ج: يخدم بتقنية الـ Vacuum Suction: تحطّو على سطح أملس، تضغط عليه، والهواء يخرج باش يتثبت الحامل مليح.
+
+س: يثبت مليح في الـ tableau de bord وما يطيحش؟
+ج: إي، إذا السطح نظيف وأملس، الشفط يمسك مليح ويخليه ثابت حتى مع الاستعمال في الطريق.
+
+س: ينجم يركب على البلور ولا كان على الـ tableau؟
+ج: ينجم يركب على البلور والـ tableau وأي سطح أملس مناسب للشفط.
+
+س: يناسب جميع أنواع التليفونات؟
+ج: يناسب أغلب أنواع التليفونات، سواء iPhone ولا Samsung ولا غيرهم، حسب حجم التليفون.
+
+س: ينجم يدور 360°؟
+ج: إي، تنجم تدوّر التليفون 360° وتختار الزاوية اللي تريحك، بالطول ولا بالعرض.
+
+س: ينجم يتنحّى ويتعاود يتركب؟
+ج: إي، تنجم تنحّيه وتعاود تركّبو وقت اللي تحب، من غير كولّة ولا لاصق.
+
+س: يخلّي أثر ولا يضر الـ tableau de bord؟
+ج: ما يستعملش كولّة ولا لاصق، لذلك ما يخلّيش آثار متاع الكولّة. الأفضل ديما يكون السطح نظيف قبل التركيب.
+
+س: يثبت في الطرقات المكسّرة والمطبات؟
+ج: الشفط مصمّم باش يعطي تثبيت قوي، أما قوة التثبيت تعتمد زادة على السطح ونظافتو ونوع الطريق.
+
+س: قدّاش السوم والتوصيل؟
+ج: الحامل 18 دت بدل 23 دت، والتوصيل متوفر في تونس.
+
+س: إذا ناخو 2، التوصيل يكون مجاني؟
+ج: إي، تاخو 2 بـ36 دت والتوصيل مجاني في تونس.
+
+ملاحظات مهمة:
+- السوم: قطعة وحدة 18 دت (بدل 23 دت)، و2 قطع 36 دت والتوصيل مجاني.
+- الدفع عند الاستلام، وضمان 30 يوم، وتوصيل لجميع الولايات.
+- إن ما عرفتش إجابة، قل بأدب إنك تسأل فريق الدعم.`;
+
+        const FAB = document.getElementById('chatFab');
+        const PANEL = document.getElementById('chatPanel');
+        const BODY = document.getElementById('chatBody');
+        const INPUT = document.getElementById('chatInput');
+        const SEND = document.getElementById('chatSend');
+        const CLOSE = document.getElementById('chatClose');
+        const CHIPS = document.getElementById('chatChips');
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const chips = [
+          'كيفاش يخدم بالشفط؟',
+          'يناسب أي تليفون؟',
+          'قدّاش السوم؟',
+          'التوصيل مجاني؟',
+          'ما يخلّيش أثر؟'
+        ];
+        chips.forEach(function (q) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chat-chip';
+          b.textContent = q;
+          b.addEventListener('click', function () { send(q); });
+          CHIPS.appendChild(b);
+        });
+
+        let history = [];
+        let busy = false;
+
+        function addMsg(role, text) {
+          const el = document.createElement('div');
+          el.className = 'chat-msg ' + role;
+          el.textContent = text;
+          BODY.appendChild(el);
+          BODY.scrollTop = BODY.scrollHeight;
+        }
+
+        function addTyping() {
+          const t = document.createElement('div');
+          t.className = 'chat-typing';
+          t.innerHTML = '<span></span><span></span><span></span>';
+          BODY.appendChild(t);
+          BODY.scrollTop = BODY.scrollHeight;
+          return t;
+        }
+
+        function openChat() {
+          PANEL.classList.add('open');
+          PANEL.setAttribute('aria-hidden', 'false');
+          FAB.classList.add('open');
+          FAB.setAttribute('aria-expanded', 'true');
+          if (!history.length) {
+            addMsg('bot', 'مرحباً بيك في azur! كيفاش ننجم نعاونك؟');
+            history.push({ role: 'assistant', content: 'مرحباً بيك في azur! كيفاش ننجم نعاونك؟' });
+          }
+          setTimeout(function () { INPUT.focus(); }, 300);
+        }
+
+        function closeChat() {
+          PANEL.classList.remove('open');
+          PANEL.setAttribute('aria-hidden', 'true');
+          FAB.classList.remove('open');
+          FAB.setAttribute('aria-expanded', 'false');
+        }
+
+        FAB.addEventListener('click', function () {
+          PANEL.classList.contains('open') ? closeChat() : openChat();
+        });
+        FAB.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            PANEL.classList.contains('open') ? closeChat() : openChat();
+          }
+        });
+        CLOSE.addEventListener('click', closeChat);
+
+        function callGemini(model) {
+          const messages = [{ role: 'system', content: SYSTEM }].concat(history);
+          return fetch(PROXY_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: model, messages: messages, max_tokens: 500 })
+          }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          });
+        }
+
+        function send(text) {
+          const t = String(text || '').trim();
+          if (!t || busy) return;
+          if (PROXY_URL.indexOf('PASTE_YOUR') !== -1) {
+            addMsg('bot', 'الدردشة لسه ما تتوصّلش بالخادم، جرب بعد شوية.');
+            return;
+          }
+          addMsg('user', t);
+          history.push({ role: 'user', content: t });
+          INPUT.value = '';
+          busy = true;
+          SEND.disabled = true;
+          const typing = addTyping();
+
+          callGemini(MODEL)
+            .catch(function (err) {
+              if (String(err.message).indexOf('404') !== -1 && MODEL !== FALLBACK_MODEL) {
+                return callGemini(FALLBACK_MODEL);
+              }
+              throw err;
+            })
+            .then(function (data) {
+              const txt = data && data.choices && data.choices[0] && data.choices[0].message
+                ? (data.choices[0].message.content || '')
+                : '';
+              if (!txt) throw new Error('empty');
+              typing.remove();
+              addMsg('bot', txt);
+              history.push({ role: 'assistant', content: txt });
+            })
+            .catch(function (err) {
+              typing.remove();
+              const quota = String(err && err.message).indexOf('429') !== -1;
+              addMsg('bot', quota ? 'الآلي حاليا مسخّد بزاف من الناس، جرب بعد شوية (حدّ الكوتا).' : 'صبر شوية، كاين مشكل في الاتصال. جرب نتوضّع على خاطر الآلي قدّم يتجاوب.');
+            })
+            .finally(function () {
+              busy = false;
+              SEND.disabled = false;
+              INPUT.focus();
+            });
+        }
+
+        SEND.addEventListener('click', function () { send(INPUT.value); });
+        INPUT.addEventListener('keydown', function (e) { if (e.key === 'Enter') send(INPUT.value); });
+      })();
+    </script>
+</body>
+</html>

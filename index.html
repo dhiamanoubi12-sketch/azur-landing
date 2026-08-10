@@ -1,0 +1,1269 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" style="color-scheme:dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#060B14">
+<meta name="description" content="mag phone holder — ثبت تليفونك في ثواني. شفط هوائي قوي، 360° دوران، يناسب أغلب الهواتف.">
+<title>azur — mag phone holder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#060B14;
+    --surface:rgba(13,22,40,.62);
+    --surface-solid:#0D1628;
+    --line:rgba(148,184,255,.16);
+    --azure:#2E8BFF;
+    --azure-bright:#00CFFF;
+    --cyan-glow:rgba(0,207,255,.45);
+    --azure-dim:rgba(46,139,255,.14);
+    --text:#E8F0FF;
+    --muted:#93A7C7;
+    --star:#FFC53D;
+    --radius:16px;
+    --radius-pill:999px;
+    --shadow:0 14px 44px rgba(0,0,0,.5);
+    --shadow-sm:0 6px 18px rgba(0,0,0,.35);
+  }
+
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+
+  html,body{background:var(--bg);scroll-behavior:smooth;}
+
+  body{
+    font-family:'Tajawal','Inter',system-ui,sans-serif;
+    color:var(--text);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(55% 38% at 50% -2%, rgba(46,139,255,.16), transparent 60%),
+      radial-gradient(45% 32% at 88% 26%, rgba(0,207,255,.08), transparent 60%),
+      radial-gradient(40% 30% at 8% 62%, rgba(46,139,255,.06), transparent 60%);
+    background-attachment:fixed;
+  }
+
+  .sr-only{
+    position:absolute;width:1px;height:1px;
+    padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap;border:0;
+  }
+
+  .skip-link{
+    position:absolute;
+    left:10px;top:-48px;z-index:99;
+    background:var(--azure-bright);
+    color:#04122E;
+    font-family:'Cairo',sans-serif;
+    font-size:13px;font-weight:700;
+    padding:10px 14px;
+    border-radius:10px;
+    transition:top .2s ease;
+  }
+  .skip-link:focus{top:10px;outline:2px solid #fff;outline-offset:2px;}
+
+  .page{
+    position:relative;
+    max-width:420px;
+    margin:0 auto;
+    min-height:100vh;
+    background:rgba(6,11,20,.55);
+    backdrop-filter:blur(2px);
+    border-left:1px solid var(--line);
+    border-right:1px solid var(--line);
+    padding-bottom:48px;
+    overflow:hidden;
+  }
+
+  /* ambient holographic orbs */
+  .orb{
+    position:absolute;
+    z-index:0;
+    pointer-events:none;
+    border-radius:50%;
+    filter:blur(60px);
+    opacity:.5;
+    animation:drift 16s ease-in-out infinite;
+  }
+  .orb.o1{width:220px;height:220px;top:-70px;right:-80px;background:rgba(46,139,255,.5);}
+  .orb.o2{width:180px;height:180px;bottom:-60px;left:-70px;background:rgba(0,207,255,.35);animation-delay:6s;}
+  @keyframes drift{
+    0%,100%{transform:translateY(0) scale(1);}
+    50%{transform:translateY(-26px) scale(1.08);}
+  }
+
+  /* ---------- 1. Announcement bar ---------- */
+  .announcement{
+    position:relative;
+    background:var(--surface-solid);
+    border-bottom:1px solid var(--line);
+    color:var(--muted);
+    text-align:center;
+    font-family:'Cairo',sans-serif;
+    font-size:12px;
+    font-weight:700;
+    padding:11px 16px;
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  .announcement::before{
+    content:'';
+    position:absolute;
+    left:0;top:0;right:0;
+    height:1px;
+    background:linear-gradient(90deg,transparent,var(--azure-bright),transparent);
+  }
+  .announcement .marquee{
+    display:inline-block;
+    color:var(--text);
+    animation:scroll 18s linear infinite;
+  }
+  .announcement .sep{color:var(--azure-bright);}
+  @keyframes scroll{
+    from{transform:translateX(100%);}
+    to{transform:translateX(-100%);}
+  }
+
+  /* ---------- 2. Header ---------- */
+  .header{
+    position:relative;
+    z-index:2;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 20px;
+    background:rgba(11,19,34,.6);
+    border-bottom:1px solid var(--line);
+    backdrop-filter:blur(10px);
+  }
+  .header .icon-btn{
+    width:40px;height:40px;
+    display:grid;place-items:center;
+    border-radius:12px;
+    background:transparent;
+    border:1px solid transparent;
+    cursor:pointer;
+    color:var(--text);
+    touch-action:manipulation;
+    transition:background .25s ease, border-color .25s ease, transform .15s ease;
+  }
+  .header .icon-btn:focus-visible{
+    outline:2px solid var(--azure-bright);
+    outline-offset:2px;
+  }
+  .header .icon-btn:hover{border-color:var(--line);background:var(--azure-dim);}
+  .header .icon-btn:active{transform:scale(.92);}
+  .header .logo{
+    position:absolute;
+    left:50%;top:50%;
+    transform:translate(-50%,-50%);
+    font-family:'Cairo','Space Grotesk',sans-serif;
+    font-size:26px;
+    font-weight:800;
+    letter-spacing:.02em;
+    color:#fff;
+    line-height:1;
+    direction:ltr;
+    text-shadow:0 0 18px var(--cyan-glow);
+  }
+  .header .logo::after{
+    content:'';
+    display:block;
+    height:3px;
+    width:100%;
+    margin-top:3px;
+    border-radius:99px;
+    background:linear-gradient(90deg,var(--azure),var(--azure-bright));
+    box-shadow:0 0 10px var(--cyan-glow);
+  }
+  .header .cart{position:relative;}
+  .header .cart-count{
+    position:absolute;
+    top:6px;right:6px;
+    min-width:16px;height:16px;
+    padding:0 4px;
+    border-radius:999px;
+    background:var(--azure-bright);
+    color:#04204A;
+    font-size:10px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    display:grid;place-items:center;
+    box-shadow:0 0 8px var(--cyan-glow);
+  }
+
+  /* ---------- 3. Video hero ---------- */
+  .hero{
+    position:relative;
+    z-index:1;
+    padding:0 20px;
+    margin-top:18px;
+  }
+  .hero-glow{
+    position:absolute;
+    inset:-14px;
+    border-radius:24px;
+    overflow:hidden;
+    pointer-events:none;
+  }
+  .hero-glow::before{
+    content:'';
+    position:absolute;
+    left:50%;top:50%;
+    width:220%;height:220%;
+    transform:translate(-50%,-50%);
+    background:conic-gradient(from 0deg, transparent 0 58%, rgba(46,139,255,.75) 72%, rgba(0,207,255,.9) 84%, transparent 96%);
+    animation:rotateGlow 7s linear infinite;
+  }
+  @keyframes rotateGlow{to{transform:translate(-50%,-50%) rotate(360deg);}}
+
+  .hero-wrap{
+    position:relative;
+    border-radius:var(--radius);
+    overflow:hidden;
+    background:
+      radial-gradient(90% 70% at 70% 20%, rgba(0,207,255,.16), transparent 55%),
+      linear-gradient(150deg,#0A1526 0%,#0D1B36 50%,#12305E 100%);
+    border:1px solid rgba(148,184,255,.35);
+    box-shadow:var(--shadow);
+    aspect-ratio:1/1;
+  }
+  .hero-grid{
+    position:absolute;
+    inset:0;
+    z-index:1;
+    pointer-events:none;
+    opacity:.16;
+    background:
+      repeating-linear-gradient(0deg,transparent 0 26px,rgba(0,207,255,.5) 26px 27px),
+      repeating-linear-gradient(90deg,transparent 0 26px,rgba(0,207,255,.5) 26px 27px);
+    mask-image:radial-gradient(120% 120% at 50% 45%, #000 30%, transparent 78%);
+    -webkit-mask-image:radial-gradient(120% 120% at 50% 45%, #000 30%, transparent 78%);
+  }
+  .hero-wrap::after{
+    content:'';
+    position:absolute;
+    inset:0;
+    z-index:2;
+    pointer-events:none;
+    background:linear-gradient(180deg,rgba(6,11,20,0) 55%,rgba(6,11,20,.3) 100%);
+  }
+  .hero video{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+  }
+  .hero-badge{
+    position:absolute;
+    top:14px;left:14px;
+    z-index:3;
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    background:rgba(11,19,34,.72);
+    backdrop-filter:blur(8px);
+    border:1px solid rgba(0,207,255,.5);
+    color:#D9F6FF;
+    font-family:'Cairo',sans-serif;
+    font-size:12px;
+    font-weight:700;
+    padding:8px 14px;
+    border-radius:var(--radius-pill);
+    box-shadow:0 4px 18px rgba(0,0,0,.4), 0 0 16px rgba(0,207,255,.25);
+  }
+  .hero-badge .dot{
+    width:6px;height:6px;
+    border-radius:50%;
+    background:var(--azure-bright);
+    box-shadow:0 0 8px var(--azure-bright);
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;transform:scale(1);}
+    50%{opacity:.4;transform:scale(.7);}
+  }
+  .hero-telemetry{
+    position:absolute;
+    top:14px;right:14px;
+    z-index:3;
+    font-family:'Space Mono',monospace;
+    font-size:9.5px;
+    font-weight:700;
+    letter-spacing:.12em;
+    color:#9ADBFF;
+    background:rgba(11,19,34,.72);
+    backdrop-filter:blur(8px);
+    border:1px solid rgba(148,184,255,.3);
+    padding:7px 11px;
+    border-radius:var(--radius-pill);
+  }
+
+  .sparkle{
+    position:absolute;
+    z-index:2;
+    pointer-events:none;
+    color:var(--azure-bright);
+    animation:float 5s ease-in-out infinite;
+    filter:drop-shadow(0 0 6px var(--cyan-glow));
+    text-shadow:0 0 10px var(--azure-bright);
+  }
+  .sparkle.s1{top:-8px;left:12px;font-size:22px;animation-delay:0s;}
+  .sparkle.s2{top:22%;right:-6px;font-size:16px;animation-delay:1.1s;}
+  .sparkle.s3{bottom:14%;left:-8px;font-size:20px;animation-delay:2.2s;}
+  .sparkle.s4{bottom:-6px;right:22%;font-size:26px;animation-delay:.5s;}
+  .sparkle.s5{top:8%;right:14%;font-size:12px;animation-delay:1.7s;}
+  @keyframes float{
+    0%,100%{transform:translateY(0) rotate(0deg);opacity:.9;}
+    50%{transform:translateY(-12px) rotate(18deg);opacity:.5;}
+  }
+
+  /* spec telemetry strip */
+  .spec-strip{
+    margin-top:14px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+  }
+  .spec{
+    background:var(--surface);
+    backdrop-filter:blur(10px);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:12px 10px;
+    text-align:center;
+    box-shadow:var(--shadow-sm);
+  }
+  .spec .val{
+    display:block;
+    font-family:'Space Mono',monospace;
+    font-size:14px;
+    font-weight:700;
+    color:var(--azure-bright);
+    text-shadow:0 0 10px var(--cyan-glow);
+    font-variant-numeric:tabular-nums;
+  }
+  .spec .key{
+    display:block;
+    margin-top:4px;
+    font-family:'Space Mono',monospace;
+    font-size:8.5px;
+    font-weight:700;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+
+  /* ---------- 4. Product info ---------- */
+  .product{position:relative;z-index:1;padding:26px 20px 0;}
+  .rating-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .stars{display:flex;gap:2px;color:var(--star);filter:drop-shadow(0 0 5px rgba(255,197,61,.4));}
+  .stars svg{display:block;}
+  .rating-row .score{
+    font-size:13px;font-weight:700;color:#fff;
+    font-variant-numeric:tabular-nums;
+  }
+  .rating-row .count{
+    font-size:13px;color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .rating-row .count u{text-decoration:underline;text-underline-offset:2px;}
+
+  .product h1{
+    font-family:'Cairo','Space Grotesk',sans-serif;
+    font-size:30px;
+    font-weight:800;
+    line-height:1.2;
+    margin-top:12px;
+    letter-spacing:.01em;
+    text-wrap:balance;
+    direction:ltr;
+    background:linear-gradient(120deg,#FFFFFF 15%,#BFE9FF 55%,var(--azure-bright) 92%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 4px 24px rgba(0,207,255,.28));
+  }
+  .product .subtitle{
+    font-size:16px;
+    font-weight:500;
+    color:var(--text);
+    margin-top:10px;
+    text-wrap:pretty;
+  }
+  .product .support{
+    font-size:14px;
+    font-weight:400;
+    color:var(--muted);
+    margin-top:6px;
+    text-wrap:pretty;
+  }
+
+  .price-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:14px;
+  }
+  .price{
+    font-family:'Cairo',sans-serif;
+    font-size:26px;
+    font-weight:800;
+    color:var(--azure-bright);
+    text-shadow:0 0 14px var(--cyan-glow);
+    font-variant-numeric:tabular-nums;
+    direction:ltr;
+  }
+  .price-old{
+    font-family:'Cairo',sans-serif;
+    font-size:15px;
+    font-weight:600;
+    color:var(--muted);
+    text-decoration:line-through;
+    text-decoration-color:rgba(147,167,199,.6);
+    font-variant-numeric:tabular-nums;
+    direction:ltr;
+  }
+  .price-badge{
+    background:var(--azure-dim);
+    color:#7FD7FF;
+    border:1px solid rgba(0,207,255,.5);
+    font-family:'Cairo',sans-serif;
+    font-size:12px;
+    font-weight:700;
+    padding:5px 10px;
+    border-radius:var(--radius-pill);
+    box-shadow:0 0 12px rgba(0,207,255,.18);
+    direction:ltr;
+  }
+
+  /* ---------- 5. Product tags ---------- */
+  .tags{
+    position:relative;z-index:1;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:20px 20px 0;
+  }
+  .tag{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    background:var(--surface);
+    backdrop-filter:blur(10px);
+    border:1px solid var(--line);
+    border-radius:var(--radius-pill);
+    padding:8px 13px;
+    font-size:12.5px;
+    font-weight:500;
+    color:#C6D6F2;
+    box-shadow:var(--shadow-sm);
+  }
+  .tag svg{color:var(--azure-bright);flex-shrink:0;filter:drop-shadow(0 0 4px var(--cyan-glow));}
+
+  /* ---------- 6. Benefits ---------- */
+  .benefits{
+    position:relative;z-index:1;
+    padding:24px 20px 0;
+    display:grid;
+    gap:14px;
+  }
+  .benefit{
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+  }
+  .benefit .check{
+    width:24px;height:24px;
+    flex-shrink:0;
+    border-radius:8px;
+    background:linear-gradient(140deg,var(--azure),var(--azure-bright));
+    color:#04122E;
+    display:grid;place-items:center;
+    margin-top:2px;
+    box-shadow:0 2px 10px var(--cyan-glow);
+  }
+  .benefit .check svg{display:block;}
+  .benefit .txt{font-size:14.5px;color:var(--text);font-weight:700;line-height:1.5;}
+  .benefit .txt span{display:block;color:var(--muted);font-weight:400;font-size:13px;}
+
+  /* ---------- 7. Variant selector ---------- */
+  .variants{position:relative;z-index:1;padding:28px 20px 0;}
+  .variants .label{
+    font-size:13px;
+    font-weight:700;
+    color:var(--muted);
+    margin-bottom:12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .variants .label .selected-name{
+    color:var(--azure-bright);
+    font-weight:700;
+    font-size:13.5px;
+    font-family:'Cairo',sans-serif;
+    text-shadow:0 0 8px var(--cyan-glow);
+  }
+  .variant-card{
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    background:var(--surface);
+    backdrop-filter:blur(10px);
+    border:1.5px solid var(--line);
+    border-radius:14px;
+    padding:12px;
+    cursor:pointer;
+    text-align:right;
+    font-family:'Tajawal',sans-serif;
+    touch-action:manipulation;
+    transition:border-color .25s ease, box-shadow .25s ease, transform .15s ease, background .25s ease;
+    margin-bottom:10px;
+  }
+  .variant-card:focus-visible{
+    outline:2px solid var(--azure-bright);
+    outline-offset:2px;
+  }
+  .variant-card:hover{border-color:rgba(0,207,255,.45);}
+  .variant-card:active{transform:scale(.985);}
+  .variant-card .thumb{
+    width:64px;height:64px;
+    border-radius:10px;
+    overflow:hidden;
+    flex-shrink:0;
+    display:grid;place-items:center;
+    color:#fff;
+    position:relative;
+    border:1px solid var(--line);
+  }
+  .variant-card .thumb svg{position:relative;z-index:1;}
+  .variant-card .thumb::after{
+    content:'';
+    position:absolute;inset:0;
+    background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.2),transparent 60%);
+  }
+  .variant-card .info{flex:1;min-width:0;}
+  .variant-card .vname{font-size:14.5px;font-weight:700;color:#fff;}
+  .variant-card .vprice{
+    font-family:'Cairo',sans-serif;
+    font-size:13px;
+    font-weight:700;
+    color:var(--muted);
+    margin-top:2px;
+    font-variant-numeric:tabular-nums;
+    direction:ltr;
+  }
+  .variant-card .vprice s{margin-left:6px;opacity:.6;}
+  .variant-card .radio{
+    width:22px;height:22px;
+    border-radius:50%;
+    border:2px solid var(--line);
+    flex-shrink:0;
+    display:grid;place-items:center;
+    transition:border-color .25s ease;
+  }
+  .variant-card .radio::after{
+    content:'';
+    width:10px;height:10px;
+    border-radius:50%;
+    background:var(--azure-bright);
+    box-shadow:0 0 8px var(--azure-bright);
+    transform:scale(0);
+    transition:transform .2s ease;
+  }
+  .variant-card.selected{
+    border-color:var(--azure-bright);
+    box-shadow:0 6px 24px rgba(0,207,255,.18);
+    background:rgba(20,40,76,.55);
+  }
+  .variant-card.selected .radio{border-color:var(--azure-bright);}
+  .variant-card.selected .radio::after{transform:scale(1);}
+  .variant-card .best{
+    font-family:'Cairo',sans-serif;
+    font-size:10.5px;
+    font-weight:700;
+    color:#7FD7FF;
+    background:var(--azure-dim);
+    border:1px solid rgba(0,207,255,.5);
+    padding:3px 9px;
+    border-radius:999px;
+    margin-top:5px;
+    display:inline-block;
+  }
+
+  /* ---------- 8. Add to cart ---------- */
+  .cta-wrap{position:relative;z-index:1;padding:8px 20px 0;}
+  .btn-cart{
+    position:relative;
+    width:100%;
+    overflow:hidden;
+    background:linear-gradient(135deg,var(--azure) 0%,var(--azure-bright) 100%);
+    color:#04122E;
+    border:none;
+    border-radius:14px;
+    padding:17px;
+    font-family:'Cairo',sans-serif;
+    font-size:16px;
+    font-weight:800;
+    cursor:pointer;
+    touch-action:manipulation;
+    box-shadow:0 10px 28px rgba(46,139,255,.4), 0 0 20px rgba(0,207,255,.25);
+    transition:transform .15s ease, box-shadow .25s ease, filter .25s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+  }
+  .btn-cart::after{
+    content:'';
+    position:absolute;
+    top:0;bottom:0;
+    width:40%;
+    left:-50%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+    transform:skewX(-20deg);
+    animation:sheen 3.2s ease-in-out infinite;
+  }
+  @keyframes sheen{
+    0%,55%{transform:translateX(0) skewX(-20deg);}
+    100%{transform:translateX(450%) skewX(-20deg);}
+  }
+  .btn-cart:focus-visible{
+    outline:2px solid #fff;
+    outline-offset:3px;
+  }
+  .btn-cart:hover{filter:brightness(1.08);box-shadow:0 12px 34px rgba(46,139,255,.5), 0 0 28px rgba(0,207,255,.35);}
+  .btn-cart:active{transform:scale(.98);}
+  .btn-cart svg{display:block;flex-shrink:0;}
+  .btn-cart .price-inline{
+    color:#06234F;
+    font-family:'Cairo',sans-serif;
+    font-weight:800;
+    font-size:15px;
+    font-variant-numeric:tabular-nums;
+    direction:ltr;
+  }
+
+  /* ---------- 9. Trust badge ---------- */
+  .trust{
+    position:relative;z-index:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:16px 20px 0;
+    color:var(--muted);
+    font-size:13px;
+    font-weight:500;
+  }
+  .trust svg{
+    color:var(--azure-bright);
+    flex-shrink:0;
+    filter:drop-shadow(0 0 5px var(--cyan-glow));
+  }
+  .fine-print{
+    position:relative;z-index:1;
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    padding:10px 20px 0;
+    font-family:'Cairo',sans-serif;
+    font-weight:600;
+  }
+
+  /* ---------- 10. AI chat ---------- */
+  .chat-fab{
+    position:fixed;
+    bottom:20px;right:20px;
+    z-index:120;
+    width:58px;height:58px;
+    border-radius:50%;
+    border:none;
+    cursor:pointer;
+    background:linear-gradient(135deg,var(--azure),var(--azure-bright));
+    color:#04122E;
+    display:grid;place-items:center;
+    box-shadow:0 10px 28px rgba(46,139,255,.45),0 0 22px var(--cyan-glow);
+    touch-action:manipulation;
+    transition:transform .2s ease, filter .25s ease;
+  }
+  .chat-fab:hover{filter:brightness(1.08);}
+  .chat-fab:active{transform:scale(.92);}
+  .chat-fab:focus-visible{outline:2px solid #fff;outline-offset:3px;}
+  .chat-fab svg{display:block;}
+  .chat-fab.open svg{transform:rotate(90deg);}
+  .chat-fab .fab-dot{
+    position:absolute;top:4px;right:4px;
+    width:12px;height:12px;border-radius:50%;
+    background:var(--ok);
+    border:2px solid #0A1222;
+    box-shadow:0 0 10px rgba(34,197,94,.8);
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  .chat-panel{
+    position:fixed;
+    bottom:0;left:50%;
+    transform:translate(-50%,105%);
+    width:min(420px,100vw);
+    max-height:72vh;
+    z-index:119;
+    display:flex;flex-direction:column;
+    background:rgba(10,17,32,.92);
+    backdrop-filter:blur(14px);
+    border:1px solid var(--line);
+    border-bottom:none;
+    border-radius:18px 18px 0 0;
+    box-shadow:0 -10px 40px rgba(0,0,0,.55);
+    transition:transform .32s ease;
+    overflow:hidden;
+  }
+  .chat-panel.open{transform:translate(-50%,0);}
+  .chat-head{
+    display:flex;align-items:center;gap:10px;
+    padding:13px 14px;
+    background:var(--surface-solid);
+    border-bottom:1px solid var(--line);
+  }
+  .chat-avatar{
+    width:38px;height:38px;flex-shrink:0;border-radius:12px;
+    background:linear-gradient(135deg,var(--azure),var(--azure-bright));
+    color:#04122E;display:grid;place-items:center;
+    box-shadow:0 0 14px var(--cyan-glow);
+  }
+  .chat-title{flex:1;min-width:0;}
+  .chat-title strong{display:block;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;color:#fff;}
+  .chat-title .chat-status{font-size:11px;color:var(--ok);display:flex;align-items:center;gap:4px;}
+  .chat-status .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);}
+  .chat-close{
+    width:34px;height:34px;flex-shrink:0;border-radius:10px;
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    display:grid;place-items:center;cursor:pointer;touch-action:manipulation;
+    transition:background .2s ease,color .2s ease;
+  }
+  .chat-close:hover{background:var(--azure-dim);color:#fff;}
+  .chat-close:focus-visible{outline:2px solid var(--azure-bright);outline-offset:2px;}
+  .chat-body{
+    flex:1;overflow-y:auto;overscroll-behavior:contain;
+    padding:16px 14px;display:flex;flex-direction:column;gap:10px;
+    min-height:200px;max-height:46vh;
+  }
+  .chat-msg{
+    max-width:82%;
+    padding:10px 13px;
+    border-radius:14px;
+    font-size:14px;
+    line-height:1.55;
+    word-break:break-word;
+  }
+  .chat-msg.user{
+    align-self:flex-end;
+    background:linear-gradient(135deg,var(--azure),var(--azure-bright));
+    color:#04122E;
+    font-weight:600;
+    border-bottom-right-radius:4px;
+  }
+  .chat-msg.bot{
+    align-self:flex-start;
+    background:rgba(15,26,48,.85);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-bottom-left-radius:4px;
+  }
+  .chat-msg.bot b{color:var(--azure-bright);}
+  .chat-msg a{color:var(--azure-bright);}
+  .chat-typing{
+    align-self:flex-start;display:flex;gap:5px;
+    background:rgba(15,26,48,.85);border:1px solid var(--line);
+    padding:12px 14px;border-radius:14px;border-bottom-left-radius:4px;
+  }
+  .chat-typing span{width:7px;height:7px;border-radius:50%;background:var(--azure-bright);animation:typing 1.2s ease-in-out infinite;}
+  .chat-typing span:nth-child(2){animation-delay:.15s;}
+  .chat-typing span:nth-child(3){animation-delay:.3s;}
+  @keyframes typing{
+    0%,100%{opacity:.3;transform:translateY(0);}
+    50%{opacity:1;transform:translateY(-4px);}
+  }
+  .chat-chips{
+    display:flex;gap:8px;overflow-x:auto;padding:10px 14px;
+    scrollbar-width:none;border-top:1px solid rgba(148,184,255,.08);
+  }
+  .chat-chips::-webkit-scrollbar{display:none;}
+  .chat-chip{
+    flex-shrink:0;
+    background:var(--azure-dim);
+    border:1px solid rgba(0,207,255,.4);
+    color:#9ADBFF;
+    font-family:'Tajawal',sans-serif;
+    font-size:12px;font-weight:600;
+    padding:8px 12px;border-radius:999px;
+    cursor:pointer;touch-action:manipulation;
+    transition:background .2s ease,color .2s ease;
+  }
+  .chat-chip:hover{background:rgba(0,207,255,.2);color:#fff;}
+  .chat-chip:focus-visible{outline:2px solid var(--azure-bright);outline-offset:2px;}
+  .chat-input-wrap{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);
+    background:var(--surface-solid);
+  }
+  .chat-input-wrap input{
+    flex:1;min-width:0;
+    background:rgba(6,11,20,.6);
+    border:1.5px solid var(--line);
+    border-radius:12px;
+    padding:12px 14px;
+    color:var(--text);
+    font-family:'Tajawal',sans-serif;
+    font-size:14px;
+  }
+  .chat-input-wrap input::placeholder{color:rgba(147,167,199,.7);}
+  .chat-input-wrap input:focus{outline:none;border-color:var(--azure-bright);box-shadow:0 0 0 3px rgba(0,207,255,.15);}
+  .chat-send{
+    width:44px;height:44px;flex-shrink:0;border-radius:12px;border:none;
+    background:linear-gradient(135deg,var(--azure),var(--azure-bright));
+    color:#04122E;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;
+    transition:transform .15s ease,filter .2s ease;
+  }
+  .chat-send:hover{filter:brightness(1.08);}
+  .chat-send:active{transform:scale(.92);}
+  .chat-send:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+  .chat-send:disabled{opacity:.5;cursor:wait;}
+
+  /* ---------- Reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    .announcement .marquee,
+    .hero-glow::before,
+    .hero-badge .dot,
+    .sparkle,
+    .orb,
+    .btn-cart::after{
+      animation:none;
+    }
+    .chat-fab .fab-dot,
+    .chat-typing span{animation:none;}
+    .chat-panel{transition:none;}
+    .sparkle{opacity:.7;}
+    .orb{animation:none;opacity:.3;}
+  }
+</style>
+</head>
+<body>
+  <a class="skip-link" href="#main">انتقل إلى المحتوى</a>
+  <div class="page">
+    <span class="orb o1" aria-hidden="true"></span>
+    <span class="orb o2" aria-hidden="true"></span>
+
+    <!-- 1. Announcement bar -->
+    <div class="announcement">
+      <span class="sr-only">شحن مجاني، عرض لفترة محدودة</span>
+      <span class="marquee" aria-hidden="true">شحن مجاني <span class="sep">·</span> عرض لفترة محدودة <span class="sep">·</span> شحن مجاني <span class="sep">·</span> عرض لفترة محدودة</span>
+    </div>
+
+    <!-- 2. Header -->
+    <header class="header">
+      <button class="icon-btn" aria-label="بحث">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      </button>
+      <span class="logo" aria-label="azur">azur</span>
+      <button class="icon-btn cart" aria-label="السلة، عنصر واحد">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/></svg>
+        <span class="cart-count" aria-hidden="true">1</span>
+      </button>
+    </header>
+
+    <main id="main">
+      <!-- 3. Video hero -->
+      <section class="hero" aria-label="mag phone holder">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="hero-wrap">
+          <div class="hero-grid" aria-hidden="true"></div>
+          <video id="heroVideo" autoplay muted loop playsinline preload="auto" aria-label="فيديو منتج mag phone holder">
+            <source src="video.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+          <span class="hero-badge"><span class="dot" aria-hidden="true"></span>الأكثر مبيعاً</span>
+          <span class="hero-telemetry" aria-hidden="true">MAG · 14.4N</span>
+          <span class="sparkle s1" aria-hidden="true">✦</span>
+          <span class="sparkle s2" aria-hidden="true">✦</span>
+          <span class="sparkle s3" aria-hidden="true">✦</span>
+          <span class="sparkle s4" aria-hidden="true">✦</span>
+          <span class="sparkle s5" aria-hidden="true">✦</span>
+        </div>
+        <div class="spec-strip" aria-hidden="true">
+          <div class="spec"><span class="val">14.4N</span><span class="key">SUCTION</span></div>
+          <div class="spec"><span class="val">360°</span><span class="key">ROTATION</span></div>
+          <div class="spec"><span class="val">24h</span><span class="key">SHIP</span></div>
+        </div>
+      </section>
+
+      <!-- 4. Product info -->
+      <section class="product">
+        <div class="rating-row">
+          <span class="stars" role="img" aria-label="4.5 من 5 نجوم">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26 6.86.6-5.2 4.52 1.55 6.72L12 16.9 5.89 20.1l1.55-6.72-5.2-4.52 6.86-.6z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26 6.86.6-5.2 4.52 1.55 6.72L12 16.9 5.89 20.1l1.55-6.72-5.2-4.52 6.86-.6z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26 6.86.6-5.2 4.52 1.55 6.72L12 16.9 5.89 20.1l1.55-6.72-5.2-4.52 6.86-.6z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26 6.86.6-5.2 4.52 1.55 6.72L12 16.9 5.89 20.1l1.55-6.72-5.2-4.52 6.86-.6z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="url(#half)" aria-hidden="true"><defs><linearGradient id="half"><stop offset="50%" stop-color="currentColor"/><stop offset="50%" stop-color="#3A4A66"/></linearGradient></defs><path d="M12 2l2.9 6.26 6.86.6-5.2 4.52 1.55 6.72L12 16.9 5.89 20.1l1.55-6.72-5.2-4.52 6.86-.6z"/></svg>
+          </span>
+          <span class="score">4.5</span>
+          <span class="count">(<u>75 تقييم</u>)</span>
+        </div>
+
+        <h1>mag phone holder</h1>
+        <p class="subtitle">ثبّت تليفونك في ثواني... بلا كولّة وبلا ما يطيح</p>
+        <p class="support">Support téléphone للسيارة يخدم بالشفط الهوائي (Vacuum Suction) ويتمسك في أي سطح أملس بقوة.</p>
+
+        <div class="price-row">
+          <span class="price" id="priceMain">18 دت</span>
+          <span class="price-old">23 دت</span>
+          <span class="price-badge">وفر 22%</span>
+        </div>
+      </section>
+
+      <!-- 5. Product tags -->
+      <section class="tags" aria-label="مميزات الشراء">
+        <span class="tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a9 9 0 0 0-9 9c0 4.4 2.6 8.4 6.7 10.2a.5.5 0 0 0 .6-.7 3.7 3.7 0 0 1 3.4-5.3 3.7 3.7 0 0 1 3.4 5.3.5.5 0 0 0 .6.7A10.9 10.9 0 0 0 21 11a9 9 0 0 0-9-9z"/></svg>الدفع عند الاستلام</span>
+        <span class="tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26 6.86.6-5.2 4.52 1.55 6.72L12 16.9 5.89 20.1l1.55-6.72-5.2-4.52 6.86-.6z"/></svg>شحن سريع</span>
+        <span class="tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7z"/></svg>ضمان 30 يوم</span>
+        <span class="tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>جودة مضمونة</span>
+      </section>
+
+      <!-- 6. Benefits (trust bar) -->
+      <section class="benefits">
+        <div class="benefit">
+          <span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+          <p class="txt">يثبت بقوة<span>شفط هوائي قوي</span></p>
+        </div>
+        <div class="benefit">
+          <span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+          <p class="txt">360° دوران<span>أي زاوية تحبها</span></p>
+        </div>
+        <div class="benefit">
+          <span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+          <p class="txt">يناسب أغلب الهواتف<span>حتى الهواتف الكبيرة</span></p>
+        </div>
+        <div class="benefit">
+          <span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+          <p class="txt">تركيب في ثواني<span>بلا أدوات</span></p>
+        </div>
+      </section>
+
+      <!-- 7. Variant / bundle selector -->
+      <section class="variants" aria-label="اختر العرض">
+        <div class="label">
+          <span>اختر العرض</span>
+          <span class="selected-name" id="selectedName">اشتري 1</span>
+        </div>
+
+        <button class="variant-card selected" data-name="اشتري 1" data-price="18" data-qty="1">
+          <span class="thumb" style="background:linear-gradient(140deg,#1B2A5E,#082052);" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M6 7h12"/><circle cx="12" cy="16.5" r="1.4" fill="#00CFFF" stroke="none"/></svg>
+          </span>
+          <span class="info">
+            <span class="vname">اشتري 1</span>
+            <span class="vprice">18 دت<s>23 دت</s></span>
+          </span>
+          <span class="radio" aria-hidden="true"></span>
+        </button>
+
+        <button class="variant-card" data-name="اشتري 2 — شحن مجاني" data-price="36" data-qty="2">
+          <span class="thumb" style="background:linear-gradient(140deg,#8B98B5,#4C587A);" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M6 7h12"/><circle cx="12" cy="16.5" r="1.4" fill="#00CFFF" stroke="none"/></svg>
+            <span class="thumb-x2" style="position:absolute;inset:0;display:grid;place-items:center;font-family:'Cairo',sans-serif;font-size:15px;font-weight:800;color:#06234F;background:linear-gradient(135deg,rgba(0,207,255,.85),rgba(46,139,255,.85));">×2</span>
+          </span>
+          <span class="info">
+            <span class="vname">اشتري 2 — شحن مجاني</span>
+            <span class="best">العرض الأفضل</span>
+            <span class="vprice">36 دت<s>46 دت</s></span>
+          </span>
+          <span class="radio" aria-hidden="true"></span>
+        </button>
+      </section>
+
+      <!-- 8. Add to cart -->
+      <div class="cta-wrap">
+        <button class="btn-cart" id="addToCart">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/></svg>
+          <span>أضف إلى السلة</span><span class="price-inline" id="cartPrice">18 دت</span>
+        </button>
+      </div>
+
+      <!-- 9. Trust badge -->
+      <div class="trust">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>
+        ضمان 30 يوم — استرجاع المال
+      </div>
+      <p class="fine-print">الدفع عند الاستلام · شحن سريع · توصيل لجميع الولايات</p>
+    </main>
+  </div>
+
+<script>
+  const fmt = (n) => n.toLocaleString('en-US') + ' دت';
+  const cards = document.querySelectorAll('.variant-card');
+  const selectedName = document.getElementById('selectedName');
+  const cartPrice = document.getElementById('cartPrice');
+  const priceMain = document.getElementById('priceMain');
+  const addBtn = document.getElementById('addToCart');
+  const video = document.getElementById('heroVideo');
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    video.removeAttribute('autoplay');
+    video.pause();
+  }
+
+  function selectCard(card) {
+    cards.forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedName.textContent = card.dataset.name;
+    cartPrice.textContent = fmt(Number(card.dataset.price));
+    if (priceMain) priceMain.textContent = fmt(Number(card.dataset.price));
+  }
+
+  cards.forEach(card => {
+    card.addEventListener('click', () => selectCard(card));
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = card.nextElementSibling || cards[0];
+        next.focus();
+        selectCard(next);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = card.previousElementSibling || cards[cards.length - 1];
+        prev.focus();
+        selectCard(prev);
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        selectCard(card);
+      }
+    });
+  });
+
+  addBtn.addEventListener('click', () => {
+    const qty = document.querySelector('.variant-card.selected').dataset.qty;
+    window.location.href = 'checkout.html?qty=' + qty;
+  });
+</script>
+
+    <!-- 10. AI chat -->
+    <button class="chat-fab" id="chatFab" aria-label="افتح الدردشة" aria-expanded="false">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.2 0-2.4-.2-3.4-.7L3 21l1.8-4.6A8.5 8.5 0 1 1 21 11.5z"/></svg>
+      <span class="fab-dot" aria-hidden="true"></span>
+    </button>
+    <div class="chat-panel" id="chatPanel" aria-hidden="true">
+      <div class="chat-head">
+        <span class="chat-avatar" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.6 0 6 2.6 6 5.6 0 3.1-2.4 5.4-6 5.4-.7 0-1.3-.1-1.9-.2l-2.4 1.4.4-2.2C6.4 12 5 10.6 5 8.6 5 5.6 8.4 3 12 3z"/></svg>
+        </span>
+        <div class="chat-title">
+          <strong>azur — المساعدة</strong>
+          <span class="chat-status"><span class="dot" aria-hidden="true"></span>رد فوري · AI</span>
+        </div>
+        <button class="chat-close" id="chatClose" aria-label="إغلاق الدردشة">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="chat-body" id="chatBody" role="log" aria-live="polite"></div>
+      <div class="chat-chips" id="chatChips" aria-label="أسئلة سريعة"></div>
+      <div class="chat-input-wrap">
+        <input type="text" id="chatInput" placeholder="اكتب سؤالك بالدارجة…" autocomplete="off" spellcheck="false" aria-label="رسالتك">
+        <button class="chat-send" id="chatSend" aria-label="إرسال">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+        </button>
+      </div>
+    </div>
+            <script>
+      (function () {
+        // ===== CLOUDFLARE WORKER PROXY =====
+        // Deploy worker.js (in this repo) on Cloudflare Workers, add the GROQ_API_KEY secret,
+        // then paste your workers.dev URL here, e.g. "https://azur-chat.your-subdomain.workers.dev/"
+        const PROXY_URL = "https://PASTE_YOUR_WORKER_URL_HERE";
+        const MODEL = "openai/gpt-oss-120b";
+        const FALLBACK_MODEL = "llama-3.3-70b-versatile";
+        const SYSTEM = `أنت مساعد الدردشة لمتجر azur في تونس، متخصص في منتج "mag phone holder" (حامل تليفون مغناطيسي للسيارة بالشفط الهوائي).
+أجب دائماً بالدارجة التونسية، بأسلوب ودود وقصير ومفيد. إليك إجابات مرجعية عن الأسئلة الشائعة:
+
+س: كيفاش يخدم الـ Support هذا بالشفط؟
+ج: يخدم بتقنية الـ Vacuum Suction: تحطّو على سطح أملس، تضغط عليه، والهواء يخرج باش يتثبت الحامل مليح.
+
+س: يثبت مليح في الـ tableau de bord وما يطيحش؟
+ج: إي، إذا السطح نظيف وأملس، الشفط يمسك مليح ويخليه ثابت حتى مع الاستعمال في الطريق.
+
+س: ينجم يركب على البلور ولا كان على الـ tableau؟
+ج: ينجم يركب على البلور والـ tableau وأي سطح أملس مناسب للشفط.
+
+س: يناسب جميع أنواع التليفونات؟
+ج: يناسب أغلب أنواع التليفونات، سواء iPhone ولا Samsung ولا غيرهم، حسب حجم التليفون.
+
+س: ينجم يدور 360°؟
+ج: إي، تنجم تدوّر التليفون 360° وتختار الزاوية اللي تريحك، بالطول ولا بالعرض.
+
+س: ينجم يتنحّى ويتعاود يتركب؟
+ج: إي، تنجم تنحّيه وتعاود تركّبو وقت اللي تحب، من غير كولّة ولا لاصق.
+
+س: يخلّي أثر ولا يضر الـ tableau de bord؟
+ج: ما يستعملش كولّة ولا لاصق، لذلك ما يخلّيش آثار متاع الكولّة. الأفضل ديما يكون السطح نظيف قبل التركيب.
+
+س: يثبت في الطرقات المكسّرة والمطبات؟
+ج: الشفط مصمّم باش يعطي تثبيت قوي، أما قوة التثبيت تعتمد زادة على السطح ونظافتو ونوع الطريق.
+
+س: قدّاش السوم والتوصيل؟
+ج: الحامل 18 دت بدل 23 دت، والتوصيل متوفر في تونس.
+
+س: إذا ناخو 2، التوصيل يكون مجاني؟
+ج: إي، تاخو 2 بـ36 دت والتوصيل مجاني في تونس.
+
+ملاحظات مهمة:
+- السوم: قطعة وحدة 18 دت (بدل 23 دت)، و2 قطع 36 دت والتوصيل مجاني.
+- الدفع عند الاستلام، وضمان 30 يوم، وتوصيل لجميع الولايات.
+- إن ما عرفتش إجابة، قل بأدب إنك تسأل فريق الدعم.`;
+
+        const FAB = document.getElementById('chatFab');
+        const PANEL = document.getElementById('chatPanel');
+        const BODY = document.getElementById('chatBody');
+        const INPUT = document.getElementById('chatInput');
+        const SEND = document.getElementById('chatSend');
+        const CLOSE = document.getElementById('chatClose');
+        const CHIPS = document.getElementById('chatChips');
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const chips = [
+          'كيفاش يخدم بالشفط؟',
+          'يناسب أي تليفون؟',
+          'قدّاش السوم؟',
+          'التوصيل مجاني؟',
+          'ما يخلّيش أثر؟'
+        ];
+        chips.forEach(function (q) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chat-chip';
+          b.textContent = q;
+          b.addEventListener('click', function () { send(q); });
+          CHIPS.appendChild(b);
+        });
+
+        let history = [];
+        let busy = false;
+
+        function addMsg(role, text) {
+          const el = document.createElement('div');
+          el.className = 'chat-msg ' + role;
+          el.textContent = text;
+          BODY.appendChild(el);
+          BODY.scrollTop = BODY.scrollHeight;
+        }
+
+        function addTyping() {
+          const t = document.createElement('div');
+          t.className = 'chat-typing';
+          t.innerHTML = '<span></span><span></span><span></span>';
+          BODY.appendChild(t);
+          BODY.scrollTop = BODY.scrollHeight;
+          return t;
+        }
+
+        function openChat() {
+          PANEL.classList.add('open');
+          PANEL.setAttribute('aria-hidden', 'false');
+          FAB.classList.add('open');
+          FAB.setAttribute('aria-expanded', 'true');
+          if (!history.length) {
+            addMsg('bot', 'مرحباً بيك في azur! كيفاش ننجم نعاونك؟');
+            history.push({ role: 'assistant', content: 'مرحباً بيك في azur! كيفاش ننجم نعاونك؟' });
+          }
+          setTimeout(function () { INPUT.focus(); }, 300);
+        }
+
+        function closeChat() {
+          PANEL.classList.remove('open');
+          PANEL.setAttribute('aria-hidden', 'true');
+          FAB.classList.remove('open');
+          FAB.setAttribute('aria-expanded', 'false');
+        }
+
+        FAB.addEventListener('click', function () {
+          PANEL.classList.contains('open') ? closeChat() : openChat();
+        });
+        FAB.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            PANEL.classList.contains('open') ? closeChat() : openChat();
+          }
+        });
+        CLOSE.addEventListener('click', closeChat);
+
+        function callGemini(model) {
+          const messages = [{ role: 'system', content: SYSTEM }].concat(history);
+          return fetch(PROXY_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: model, messages: messages, max_tokens: 500 })
+          }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          });
+        }
+
+        function send(text) {
+          const t = String(text || '').trim();
+          if (!t || busy) return;
+          if (PROXY_URL.indexOf('PASTE_YOUR') !== -1) {
+            addMsg('bot', 'الدردشة لسه ما تتوصّلش بالخادم، جرب بعد شوية.');
+            return;
+          }
+          addMsg('user', t);
+          history.push({ role: 'user', content: t });
+          INPUT.value = '';
+          busy = true;
+          SEND.disabled = true;
+          const typing = addTyping();
+
+          callGemini(MODEL)
+            .catch(function (err) {
+              if (String(err.message).indexOf('404') !== -1 && MODEL !== FALLBACK_MODEL) {
+                return callGemini(FALLBACK_MODEL);
+              }
+              throw err;
+            })
+            .then(function (data) {
+              const txt = data && data.choices && data.choices[0] && data.choices[0].message
+                ? (data.choices[0].message.content || '')
+                : '';
+              if (!txt) throw new Error('empty');
+              typing.remove();
+              addMsg('bot', txt);
+              history.push({ role: 'assistant', content: txt });
+            })
+            .catch(function (err) {
+              typing.remove();
+              const quota = String(err && err.message).indexOf('429') !== -1;
+              addMsg('bot', quota ? 'الآلي حاليا مسخّد بزاف من الناس، جرب بعد شوية (حدّ الكوتا).' : 'صبر شوية، كاين مشكل في الاتصال. جرب نتوضّع على خاطر الآلي قدّم يتجاوب.');
+            })
+            .finally(function () {
+              busy = false;
+              SEND.disabled = false;
+              INPUT.focus();
+            });
+        }
+
+        SEND.addEventListener('click', function () { send(INPUT.value); });
+        INPUT.addEventListener('keydown', function (e) { if (e.key === 'Enter') send(INPUT.value); });
+      })();
+    </script>
+</body>
+</html>
